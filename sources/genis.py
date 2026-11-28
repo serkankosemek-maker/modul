@@ -199,8 +199,9 @@ def compose(ch, allg=None, acc_fx=None):
     return place_above(base, acc, gap=1, anchor=anchor)
 
 # ---------- Google Fonts "GF Latin Core" eksikleri (2026-11-28) ----------
-# Büyük Eszett ẞ: TASLAK (Serkan'ın onayına sunuldu). ß'nin mantığı, B'nin imzası (sol üst keskin, sağ üst yuvarlak).
-E['ẞ'] = (10, ["#####.", "#....#", "#...#.", "#..#..", "#.###.", "#....#", "#....#", "#....#", "#....#", "#.###."])
+# Büyük Eszett ẞ: TASLAK (Serkan'ın onayına sunuldu).
+# 2. öneri: sağ üst köşe KESKİN (B'de yuvarlak), ortası gövdeye değmeden ß'deki gibi zikzakla kırılır, alt kapanış gövdeye değmez.
+E['ẞ'] = (10, ["######", "#...#.", "#..#..", "#.#...", "#..#..", "#...#.", "#....#", "#....#", "#....#", "#.###."])
 E['−'] = (5, ["#####"])                                   # eksi işareti: + ile aynı genişlik ve yükseklik
 # Tek başına (aralıklı) aksan işaretleri: küçük harf aksanlarının yerinde (x yüksekliği 7 + 1 boşluk)
 def _ust(rows): return (8 + len(rows), rows)
