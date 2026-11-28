@@ -30,7 +30,7 @@ The letters are defined pixel by pixel in Python (`sources/glifler.py`, `sources
 ```
 cd sources
 pip install -r requirements.txt
-python build_pro.py ../fonts
+python build_pro.py ../fonts   # writes fonts/ttf and fonts/woff2
 ```
 
 ## License
