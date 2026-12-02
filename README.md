@@ -49,7 +49,7 @@ Copyright 2026 The Modul Project Authors. This Font Software is licensed under t
 
 ## Author
 
-Serkan Kösemek, Istanbul. More: [barkodyap.com/font](https://barkodyap.com/font)
+Serkan KÖSEMEK, Istanbul. More: [barkodyap.com/font](https://barkodyap.com/font)
 
 ---
 

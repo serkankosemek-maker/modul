@@ -98,7 +98,7 @@ def build(style, drawer, path):
     family = 'Modul'
     fb.setupNameTable({'familyName': family, 'styleName': style, 'uniqueFontIdentifier': f'Modul-{style} 0.1',
                        'fullName': f'{family} {style}', 'psName': f'Modul-{style}', 'version': 'Version 0.100',
-                       'copyright': '© 2026 Serkan Kösemek / barkodyap.com', 'designer': 'Serkan Kösemek'})
+                       'copyright': '© 2026 Serkan KÖSEMEK / barkodyap.com', 'designer': 'Serkan KÖSEMEK'})
     fb.setupOS2(sTypoAscender=ASC, sTypoDescender=DESC, sTypoLineGap=0, usWinAscent=ASC, usWinDescent=-DESC,
                 sxHeight=700, sCapHeight=1000, achVendID='BKYP', fsType=0)
     fb.setupPost(isFixedPitch=0, underlinePosition=-200, underlineThickness=100)

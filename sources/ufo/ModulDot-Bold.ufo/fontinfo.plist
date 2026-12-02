@@ -35,9 +35,9 @@
     <key>openTypeHheaLineGap</key>
     <integer>0</integer>
     <key>openTypeNameDescription</key>
-    <string>Modul: barkod ve etiket dünyası için piksel font. Büyük harf 10, küçük harf 7 piksel.</string>
+    <string>Modul: a pixel typeface for barcodes and labels. Cap height 10, x-height 7 pixels.</string>
     <key>openTypeNameDesigner</key>
-    <string>Serkan Kösemek</string>
+    <string>Serkan KÖSEMEK</string>
     <key>openTypeNameDesignerURL</key>
     <string>https://barkodyap.com</string>
     <key>openTypeNameLicense</key>

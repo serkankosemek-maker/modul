@@ -236,8 +236,8 @@ def build(family, style, drawer, G, path):
         'familyName': fam, 'styleName': style,
         'uniqueFontIdentifier': f'{VERSION};BKYP;{ps}',
         'fullName': f'{fam} {style}', 'version': f'Version {VERSION}', 'psName': ps,
-        'manufacturer': 'barkodyap.com', 'designer': 'Serkan Kösemek',
-        'description': 'Modul: barkod ve etiket dünyası için piksel font. Büyük harf 10, küçük harf 7 piksel.',
+        'manufacturer': 'barkodyap.com', 'designer': 'Serkan KÖSEMEK',
+        'description': 'Modul: a pixel typeface for barcodes and labels. Cap height 10, x-height 7 pixels.',
         'vendorURL': REPO, 'designerURL': 'https://barkodyap.com',
         # lisans: SIL Open Font License 1.1 (2026-11-28 kararı; metin modul/OFL.txt)
         'licenseDescription': 'This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org',
