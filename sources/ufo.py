@@ -6,6 +6,8 @@ TTF'yi, derlemede kullanılan OpenType özellik metniyle (features.fea) birlikte
   - konturlar TrueType (quadratic) noktalarıyla, UFO yönünde (dış kontur saat yönünün tersine)
   - genişlikler, Unicode değerleri, glif sırası, font bilgileri (ad tablosu, OS/2, hhea, post, gasp)
   - kern, mark, mkmk, ccmp, calt, locl, tnum, zero ve GDEF: features.fea içinde, derlemedekiyle birebir aynı
+Değişken fontlarda her eksen durağı için bir UFO ve bunları bağlayan bir .designspace yazılır (eksen, kaynaklar,
+adlandırılmış örnekler ve rvrn için glif değiştirme kuralları).
 UFO'lar Python kaynaklarıyla aynı fontu verir; ikisinden biri değişirse UFO'lar bu betikle yeniden üretilir.
 Kullanım: python ufo.py [çıktı klasörü]   (fontlar da yeniden yazılır; varsayılan ../fonts)"""
 import os, sys, runpy, shutil, datetime
@@ -16,12 +18,15 @@ if os.environ.get('PYTHONHASHSEED') != '0':          # derleme betiğiyle aynı,
 import fontTools.feaLib.builder as feabuilder
 from fontTools.ttLib import TTFont
 from fontTools.pens.pointPen import ReverseContourPointPen
+from fontTools.varLib import instancer
+from fontTools.designspaceLib import DesignSpaceDocument, AxisDescriptor, SourceDescriptor, InstanceDescriptor, RuleDescriptor
 import ufoLib2
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BUILD = 'build_pro.py'   # projenin derleme betiği
 UFO_DIR = os.path.join(HERE, 'ufo')
-_fea = {}
+_fea = {}          # TTFont nesnesi → derlemede kullanılan özellik metni
+_fea_path = {}     # kaydedilen dosya → özellik metni (dosyadan yeniden yüklenen fontlar için)
 
 _orig_add = feabuilder.addOpenTypeFeaturesFromString
 def _add(font, features, *a, **k):
@@ -29,11 +34,20 @@ def _add(font, features, *a, **k):
     return _orig_add(font, features, *a, **k)
 feabuilder.addOpenTypeFeaturesFromString = _add
 
+_orig_init = TTFont.__init__
+def _init(self, file=None, *a, **k):
+    _orig_init(self, file, *a, **k)
+    if isinstance(file, str) and os.path.abspath(file) in _fea_path: _fea[id(self)] = _fea_path[os.path.abspath(file)]
+TTFont.__init__ = _init
+
 _orig_save = TTFont.save
 def _save(self, file, *a, **k):
     r = _orig_save(self, file, *a, **k)
     if isinstance(file, str) and file.endswith('.ttf') and self.flavor is None:
-        to_ufo(self, _fea.get(id(self), ''), file)
+        fea = _fea.get(id(self), ''); _fea_path[os.path.abspath(file)] = fea
+        if os.path.basename(file).startswith('_'): return r          # ara dosya (örneğin taban font), kaynak değil
+        if 'fvar' in self: to_designspace(file, fea)
+        else: to_ufo(self, fea, file)
     return r
 TTFont.save = _save
 
@@ -43,9 +57,9 @@ def _nm(f, i):
     return n.toUnicode() if n else None
 
 
-def to_ufo(f, fea, ttf_path):
+def to_ufo(f, fea, ttf_path, name=None):
     ps = _nm(f, 6) or os.path.basename(ttf_path)[:-4]
-    path = os.path.join(UFO_DIR, ps.replace('[', '').replace(']', '') + '.ufo')
+    path = os.path.join(UFO_DIR, (name or ps).replace('[', '').replace(']', '') + '.ufo')
     u = ufoLib2.Font()
     order = f.getGlyphOrder()
     cmap = {}
@@ -92,6 +106,76 @@ def to_ufo(f, fea, ttf_path):
     os.makedirs(UFO_DIR, exist_ok=True)
     u.save(path)
     print('UFO', os.path.relpath(path, HERE))
+    return path
+
+
+def to_designspace(ttf_path, fea):
+    """Değişken font: eksen durakları (gvar tepe noktaları) birer UFO olur; rvrn değiştirmeleri designspace kuralı olur."""
+    f = TTFont(ttf_path)
+    axes = f['fvar'].axes
+    def denorm(ax, v, snap=True):
+        x = ax.defaultValue + v * ((ax.defaultValue - ax.minValue) if v < 0 else (ax.maxValue - ax.defaultValue))
+        if not snap: return round(x, 4)                   # kural sınırları olduğu gibi (12'nin hemen altı gibi)
+        x = round(x, 2)                                   # kaynak konumları: F2Dot14 yuvarlama artığını temizle (20.001 → 20)
+        return float(round(x)) if abs(x - round(x)) < 0.01 else x
+    peaks = set()
+    for tvs in f['gvar'].variations.values():
+        for tv in tvs:
+            peaks.add(tuple(sorted((tag, denorm(next(a for a in axes if a.axisTag == tag), p[1]))
+                                   for tag, p in tv.axes.items())))
+    default = tuple(sorted((a.axisTag, a.defaultValue) for a in axes))
+    locs = [default] + sorted(peaks - {default})
+    fam = (_nm(f, 16) or _nm(f, 1)).replace(' ', '')
+    doc = DesignSpaceDocument(); names = {}
+    for a in axes:
+        ad = AxisDescriptor(); ad.tag = a.axisTag; ad.name = f['name'].getDebugName(a.axisNameID) or a.axisTag
+        ad.minimum, ad.default, ad.maximum = a.minValue, a.defaultValue, a.maxValue
+        doc.addAxis(ad); names[a.axisTag] = ad.name
+    for loc in locs:
+        tag = '-'.join(f'{t}{v:g}' for t, v in loc)
+        if loc == default:
+            inst = f; uname = fam if len(locs) == 1 else f'{fam}-{tag}'
+        else:
+            inst = instancer.instantiateVariableFont(TTFont(ttf_path), dict(loc), updateFontNames=False)
+            uname = f'{fam}-{tag}'
+        up = to_ufo(inst, fea, ttf_path, uname)
+        sd = SourceDescriptor(); sd.filename = os.path.relpath(up, HERE); sd.name = uname
+        sd.location = {names[t]: v for t, v in loc}
+        if loc == default: sd.copyLib = sd.copyInfo = sd.copyFeatures = sd.copyGroups = True
+        doc.addSource(sd)
+    if len(locs) == 1:
+        # dış hatlar eksen boyunca değişmiyorsa (yalnızca rvrn kuralları), derleyiciler değişken font kursun diye
+        # aynı UFO eksenin her iki ucunda da kaynak olarak gösterilir; farkı sıfırdır
+        for a in axes:
+            for v in (a.minValue, a.maxValue):
+                if v == a.defaultValue: continue
+                sd = SourceDescriptor(); sd.filename = doc.sources[0].filename; sd.name = f'{doc.sources[0].name}-{a.axisTag}{v:g}'
+                sd.location = dict(doc.sources[0].location); sd.location[names[a.axisTag]] = v
+                doc.addSource(sd)
+    fv = f['GSUB'].table.FeatureVariations if 'GSUB' in f and getattr(f['GSUB'].table, 'FeatureVariations', None) else None
+    if fv:
+        lookups = f['GSUB'].table.LookupList.Lookup
+        for i, rec in enumerate(fv.FeatureVariationRecord):
+            rd = RuleDescriptor(); rd.name = f'rule{i + 1}'
+            rd.conditionSets = [[{'name': names[axes[c.AxisIndex].axisTag],
+                                  'minimum': denorm(axes[c.AxisIndex], c.FilterRangeMinValue, False),
+                                  'maximum': denorm(axes[c.AxisIndex], c.FilterRangeMaxValue, False)}
+                                 for c in rec.ConditionSet.ConditionTable]]
+            subs = {}
+            for sr in rec.FeatureTableSubstitution.SubstitutionRecord:
+                for li in sr.Feature.LookupListIndex:
+                    for st in lookups[li].SubTable: subs.update(st.mapping)
+            rd.subs = sorted(subs.items())
+            doc.addRule(rd)
+        doc.rulesProcessingLast = False      # kurallar rvrn özelliğine yazılır (asıl fonttaki gibi)
+    for inst in f['fvar'].instances:
+        idsc = InstanceDescriptor(); idsc.familyName = _nm(f, 16) or _nm(f, 1)
+        idsc.styleName = f['name'].getDebugName(inst.subfamilyNameID)
+        idsc.location = {names[t]: v for t, v in inst.coordinates.items()}
+        doc.addInstance(idsc)
+    dpath = os.path.join(HERE, fam + '.designspace')
+    doc.write(dpath)
+    print('DESIGNSPACE', os.path.relpath(dpath, HERE), len(locs), 'kaynak,', len(doc.rules), 'kural')
 
 
 if __name__ == '__main__':
