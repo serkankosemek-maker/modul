@@ -1,0 +1,9 @@
+sources:
+  - ufo/Modul-Regular.ufo
+  - ufo/Modul-Bold.ufo
+  - ufo/ModulGrid-Regular.ufo
+  - ufo/ModulGrid-Bold.ufo
+  - ufo/ModulDot-Regular.ufo
+  - ufo/ModulDot-Bold.ufo
+buildVariable: false
+buildOTF: false
